@@ -18,9 +18,9 @@ const socio = (p: Partial<Socio>): Socio => ({
   role: 'socio',
   status: 'aprovado',
   criadoEm: '2026-11-01T10:00:00Z',
-  aprovadoEm: null,
   exclusaoSolicitadaEm: null,
   grau: 'QS',
+  cargo: null,
   ...p,
 })
 

@@ -53,18 +53,13 @@ export function rotuloSemana(data: DataISO): string {
 }
 
 /** Ordem do dia: sem horário primeiro, depois por horário; empate pelo título. */
-export function ordenarEventos(lista: Evento[]): Evento[] {
+function ordenarEventos(lista: Evento[]): Evento[] {
   return [...lista].sort(
     (a, b) =>
       a.data.localeCompare(b.data) ||
       (a.hora ?? '').localeCompare(b.hora ?? '') ||
       a.titulo.localeCompare(b.titulo, 'pt-BR'),
   )
-}
-
-export function eventosDoMes(lista: Evento[], ano: number, mes: number): Evento[] {
-  const prefixo = `${ano}-${String(mes + 1).padStart(2, '0')}-`
-  return ordenarEventos(lista.filter((e) => e.data.startsWith(prefixo)))
 }
 
 export function eventosDoPeriodo(lista: Evento[], periodo: Periodo): Evento[] {

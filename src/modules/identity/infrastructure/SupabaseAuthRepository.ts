@@ -13,6 +13,7 @@ interface ContaRow {
   receber_lembretes: boolean
   exclusao_solicitada_em: string | null
   grau: Conta['grau'] | null
+  cargo: Conta['cargo']
 }
 
 const toConta = (r: ContaRow): Conta => ({
@@ -26,6 +27,7 @@ const toConta = (r: ContaRow): Conta => ({
   receberLembretes: r.receber_lembretes ?? true,
   exclusaoSolicitadaEm: r.exclusao_solicitada_em ?? null,
   grau: r.grau ?? 'QS',
+  cargo: r.cargo ?? null,
 })
 
 export const supabaseAuthRepository: AuthRepository = {

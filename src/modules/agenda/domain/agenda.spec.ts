@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   agruparPorData,
   agruparPorMes,
-  eventosDoMes,
   eventosDoPeriodo,
   rotuloSemana,
   textoWhatsAppAgenda,
@@ -61,7 +60,7 @@ describe('agrupamento e texto', () => {
     ev({ data: '2026-12-05', titulo: 'Outro mês' }),
   ]
   it('filtra o mês e ordena (sem horário antes)', () => {
-    expect(eventosDoMes(lista, 2026, 10).map((e) => e.titulo)).toEqual([
+    expect(eventosDoPeriodo(lista, { tipo: 'mes', data: '2026-11-18' }).map((e) => e.titulo)).toEqual([
       'Escala Anual',
       'Final de semana Livre',
       'Preparo de Vegetal',
@@ -69,7 +68,7 @@ describe('agrupamento e texto', () => {
     ])
   })
   it('agrupa por data', () => {
-    expect(agruparPorData(eventosDoMes(lista, 2026, 10)).map((g) => [g.data, g.eventos.length])).toEqual([
+    expect(agruparPorData(eventosDoPeriodo(lista, { tipo: 'mes', data: '2026-11-18' })).map((g) => [g.data, g.eventos.length])).toEqual([
       ['2026-11-01', 1],
       ['2026-11-14', 1],
       ['2026-11-20', 2],

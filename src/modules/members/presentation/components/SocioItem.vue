@@ -22,8 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import { GRAUS, GrauBadge, NOME_GRAU, type Grau } from '@/modules/identity'
-import { formatarTelefone } from '@/modules/identity/domain/Telefone'
+import { CARGOS, formatarTelefone, GRAUS, GrauBadge, NOME_GRAU, type Cargo, type Grau } from '@/modules/identity'
 import { formatarData } from '@/shared/lib/datas'
 import { UserAvatar } from '@/shared/ui'
 import { linkWhatsApp, type AcoesSocio, type Socio } from '../../domain/Socio'
@@ -36,18 +35,26 @@ const props = defineProps<{
   ocupado: boolean
   /** Admin ou QM (QM não altera o próprio grau) */
   podeAlterarGrau: boolean
+  /** Só admin */
+  podeAlterarCargo: boolean
 }>()
 
-const emit = defineEmits<{ acao: [acao: keyof AcoesSocio]; grau: [grau: Grau] }>()
+const emit = defineEmits<{ acao: [acao: keyof AcoesSocio]; grau: [grau: Grau]; cargo: [cargo: Cargo | null] }>()
 
 const whatsapp = computed(() => linkWhatsApp(props.socio.telefone))
 const temAcoesAdmin = computed(
   () => props.acoes.tornarAdmin || props.acoes.removerAdmin || props.acoes.desativar || props.acoes.excluir,
 )
-const temMenu = computed(() => temAcoesAdmin.value || props.podeAlterarGrau)
+const temMenu = computed(() => temAcoesAdmin.value || props.podeAlterarGrau || props.podeAlterarCargo)
 
 function escolherGrau(v: unknown) {
   if (typeof v === 'string' && v !== props.socio.grau) emit('grau', v as Grau)
+}
+
+const SEM_CARGO = 'nenhum'
+function escolherCargo(v: unknown) {
+  const cargo = v === SEM_CARGO ? null : (v as Cargo)
+  if (cargo !== props.socio.cargo) emit('cargo', cargo)
 }
 const temBotoes = computed(() => props.acoes.recusarExclusao || props.acoes.reativar)
 </script>
@@ -61,6 +68,7 @@ const temBotoes = computed(() => props.acoes.recusarExclusao || props.acoes.reat
           <span class="truncate">{{ socio.nome }}</span>
           <span v-if="euMesmo" class="text-xs font-normal text-muted-foreground">(você)</span>
           <GrauBadge :grau="socio.grau" />
+          <Badge v-if="socio.cargo" variant="secondary">{{ socio.cargo }}</Badge>
           <Badge v-if="socio.role === 'admin'">Admin</Badge>
           <Badge v-if="isOrga" class="bg-highlight text-highlight-foreground">Orgã</Badge>
           <Badge v-if="socio.status === 'inativo'" variant="secondary">Inativo</Badge>
@@ -100,6 +108,14 @@ const temBotoes = computed(() => props.acoes.recusarExclusao || props.acoes.reat
                 <span class="w-9 font-semibold">{{ g }}</span>
                 <span class="text-muted-foreground">{{ NOME_GRAU[g] }}</span>
               </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator v-if="podeAlterarCargo || temAcoesAdmin" />
+          </template>
+          <template v-if="podeAlterarCargo">
+            <DropdownMenuLabel>Cargo (pode enviar avisos)</DropdownMenuLabel>
+            <DropdownMenuRadioGroup :model-value="socio.cargo ?? SEM_CARGO" @update:model-value="escolherCargo">
+              <DropdownMenuRadioItem :value="SEM_CARGO">Nenhum</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem v-for="c in CARGOS" :key="c" :value="c">{{ c }}</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator v-if="temAcoesAdmin" />
           </template>

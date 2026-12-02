@@ -1,5 +1,5 @@
-import { tentar, traduzErro } from '@/shared/lib/errors'
-import { fail, ok, type Result } from '@/shared/lib/result'
+import { tentar } from '@/shared/lib/errors'
+import { fail, type Result } from '@/shared/lib/result'
 import {
   SENHA_MIN,
   validarCadastro,
@@ -21,45 +21,28 @@ export function criarUseCasesIdentidade(repo: AuthRepository) {
     ): Promise<Result<{ precisaConfirmarEmail: boolean }, ErrosCadastroUI>> {
       const v = validarCadastro(dados)
       if (!v.ok) return v
-      try {
-        return ok(await repo.cadastrar(v.value))
-      } catch (e) {
-        return fail({ geral: traduzErro(e) })
-      }
+      const r = await tentar(() => repo.cadastrar(v.value))
+      return r.ok ? r : fail({ geral: r.error })
     },
 
     async entrar(email: string, senha: string): Promise<Result<void>> {
       const e = criarEmail(email)
       if (!e.ok) return e
       if (!senha) return fail('Informe a senha.')
-      try {
-        await repo.entrar(e.value, senha)
-        return ok(undefined)
-      } catch (err) {
-        return fail(traduzErro(err))
-      }
+      return tentar(() => repo.entrar(e.value, senha))
     },
 
     async solicitarRedefinicao(email: string, redirectTo: string): Promise<Result<void>> {
       const e = criarEmail(email)
       if (!e.ok) return e
-      try {
-        await repo.solicitarRedefinicaoSenha(e.value, redirectTo)
-        return ok(undefined)
-      } catch (err) {
-        return fail(traduzErro(err))
-      }
+      return tentar(() => repo.solicitarRedefinicaoSenha(e.value, redirectTo))
     },
 
     async atualizarPerfil(id: string, dados: DadosPerfil): Promise<Result<void, ErrosPerfil & { geral?: string }>> {
       const v = validarPerfil(dados)
       if (!v.ok) return v
-      try {
-        await repo.atualizarPerfil(id, v.value)
-        return ok(undefined)
-      } catch (e) {
-        return fail({ geral: traduzErro(e) })
-      }
+      const r = await tentar(() => repo.atualizarPerfil(id, v.value))
+      return r.ok ? r : fail({ geral: r.error })
     },
 
     definirLembretes: (id: string, receber: boolean) => tentar(() => repo.definirLembretes(id, receber)),
@@ -70,12 +53,7 @@ export function criarUseCasesIdentidade(repo: AuthRepository) {
       if (senha.length < SENHA_MIN)
         return fail(`A senha deve ter pelo menos ${SENHA_MIN} caracteres.`)
       if (senha !== confirmacao) return fail('As senhas não conferem.')
-      try {
-        await repo.redefinirSenha(senha)
-        return ok(undefined)
-      } catch (err) {
-        return fail(traduzErro(err))
-      }
+      return tentar(() => repo.redefinirSenha(senha))
     },
   }
 }

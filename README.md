@@ -13,6 +13,7 @@ e painel de administração.
 | **Sócio** | Cadastro (entra na hora, como QS) | Ver escalas e agenda, se inscrever em vagas livres, ver a equipe, cancelar |
 | **Orgã** | Mandato (início/fim) cadastrado pelo admin — só para CDC ou QM | Tudo do sócio + gerenciar escalas enquanto o mandato estiver vigente |
 | **QM** | Grau definido por admin ou outro QM | Tudo do sócio + editar a agenda e definir o grau dos sócios |
+| **Presidente, Tesoureiro, Secretário** | Cargo definido pelo admin | Tudo do sócio + enviar avisos e agendar lembretes para todos (*Administração → Avisos*) |
 | **Admin** | Definido por outro admin | Tudo |
 
 **Graus:** QS (Quadro de Sócios), CI (Corpo Instrutivo), CDC (Corpo do Conselho), QM (Quadro de Mestres).
@@ -84,7 +85,7 @@ host/usuário/senha nos dois lugares abaixo.
    *Authentication → Emails → SMTP Settings*:
    - Host `smtp.gmail.com` · Port `465` · Username = Gmail · Password = senha de app
    - Sender email = Gmail · Sender name `Escalas Coroa Divina`
-3. **E-mails do app** (novo cadastro → admins, aprovação → sócio, cancelamento → Orgã):
+3. **E-mails do app** (reativação → sócio, cancelamento → Orgã, lembrete da véspera, pedido de exclusão → admins):
    ```bash
    npx supabase secrets set SMTP_USER=<gmail> SMTP_PASS=<senha-de-app> \
      APP_URL=https://<seu-app>.vercel.app WEBHOOK_SECRET=<uma-string-aleatoria>
@@ -108,6 +109,19 @@ host/usuário/senha nos dois lugares abaixo.
    Para ver falhas: `select tipo, tentativas, erro, created_at from notificacoes where enviada_em is null;`
 
 > Datas de "hoje" no banco usam o fuso de Brasília (`public.hoje_br()`), não o UTC do servidor.
+
+### Notificações push e sininho
+
+Avisos da diretoria e lembretes vão para o sininho (`mensagens`) e, para quem ligou, por push. O push usa a mesma
+fila, o mesmo webhook e a mesma função dos e-mails (`notificacoes` → `enviar-notificacao`, tipo `push`).
+
+1. Gere o par de chaves **uma vez só** (trocar depois desliga o push de todos): `npx web-push generate-vapid-keys`
+2. Secrets da Edge Function: `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`; publique a `enviar-notificacao` de novo.
+3. Vercel: `VITE_VAPID_PUBLIC_KEY` com a chave **pública**, e novo deploy. Sem ela, o app funciona sem push.
+4. Lembretes agendados saem pelo job `enviar-avisos` do pg_cron (a cada 5 minutos).
+
+No iPhone, push só funciona com o app instalado na Tela de Início (iOS 16.4 ou mais novo).
+Para ver falhas: `select payload, erro from notificacoes where tipo = 'push' and enviada_em is null;`
 
 ### App no celular (PWA)
 

@@ -7,7 +7,7 @@ import { useSessionStore } from '@/modules/identity'
 import { mesDe, rotuloMes, somarMes } from '@/shared/lib/calendario'
 import { formatarData, hojeISO, type DataISO } from '@/shared/lib/datas'
 import { CarregandoConteudo, EmptyState } from '@/shared/ui'
-import { agruparPorData, eventosDoMes, porData, rotuloSemana, type CorEvento, type Evento } from '../../domain/Evento'
+import { agruparPorData, eventosDoPeriodo, porData, rotuloSemana, type CorEvento, type Evento } from '../../domain/Evento'
 import { intervaloDoPeriodo } from '../../domain/Periodo'
 import AgendaCalendario from '../components/AgendaCalendario.vue'
 import EventoFormDialog from '../components/EventoFormDialog.vue'
@@ -34,9 +34,10 @@ watch(
   { immediate: true },
 )
 
-const doMes = computed(() => eventosDoMes(store.eventos, mes.value.ano, mes.value.mes))
 const mapa = computed(() => porData(store.eventos))
-const grupos = computed(() => agruparPorData(doMes.value))
+const grupos = computed(() =>
+  agruparPorData(eventosDoPeriodo(store.eventos, { tipo: 'mes', data: `${chaveMes.value}-01` })),
+)
 
 // --- seleção de dia: rola até os eventos do dia; quem edita, num dia vazio, já abre o formulário
 const selecionado = ref<DataISO | null>(null)

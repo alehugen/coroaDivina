@@ -38,6 +38,9 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // Push (public/push-sw.js): importado pelo service worker gerado, sem ir para o cache
+        importScripts: ['push-sw.js'],
+        globIgnores: ['push-sw.js'],
       },
     }),
   ],

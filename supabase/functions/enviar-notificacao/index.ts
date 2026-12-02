@@ -1,12 +1,13 @@
 // Supabase Edge Function (Deno).
 // Disparada por um Database Webhook em INSERT na tabela public.notificacoes.
-// Envia o e-mail por SMTP (Gmail) e marca a notificação como enviada.
+// Envia o e-mail por SMTP (Gmail) ou o push (tipo 'push') e marca a notificação como enviada.
 //
 // Secrets necessários (supabase secrets set ...):
 //   SMTP_USER  — conta Gmail remetente
 //   SMTP_PASS  — senha de app do Gmail (16 letras)
 //   APP_URL    — ex.: https://escalas-coroa.vercel.app
 //   WEBHOOK_SECRET — mesmo valor configurado no header do Database Webhook
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY — só para o push (npx web-push generate-vapid-keys)
 // Opcionais: SMTP_HOST (padrão smtp.gmail.com), EMAIL_FROM_NAME (padrão "Escalas Coroa Divina")
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já são injetados pela plataforma.
 //
@@ -14,12 +15,13 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
+import webpush from 'npm:web-push@3'
 
 type ItemLembrete = { funcao: string; papel: string; area: string; escala: string; escala_id: string }
 
 type Notificacao = {
   id: string
-  tipo: 'cadastro_aprovado' | 'cancelamento' | 'lembrete' | 'exclusao_solicitada'
+  tipo: 'cadastro_aprovado' | 'cancelamento' | 'lembrete' | 'exclusao_solicitada' | 'push'
   // deno-lint-ignore no-explicit-any
   payload: Record<string, any>
 }
@@ -155,6 +157,68 @@ async function montar(n: Notificacao): Promise<{ to: string[]; subject: string; 
   }
 }
 
+/** Push para os aparelhos de um sócio (payload.profile_id) ou de todos os ativos. */
+async function enviarPush(p: Notificacao['payload']) {
+  // shortcut: a API devolve até 1000 linhas; paginar se passar de 1000 aparelhos
+  let consulta = supabase
+    .from('push_aparelhos')
+    .select('endpoint, p256dh, auth, profiles!inner(status)')
+    .eq('profiles.status', 'aprovado')
+  if (p.profile_id) consulta = consulta.eq('profile_id', p.profile_id)
+  const { data: aparelhos, error } = await consulta
+  if (error) throw new Error(error.message)
+
+  const vapidDetails = {
+    subject: `mailto:${SMTP_USER}`,
+    publicKey: Deno.env.get('VAPID_PUBLIC_KEY') ?? '',
+    privateKey: Deno.env.get('VAPID_PRIVATE_KEY') ?? '',
+  }
+  const corpo = JSON.stringify({ titulo: p.titulo, corpo: p.corpo, url: p.url, tag: p.tag })
+  const status = await Promise.all(
+    aparelhos.map(async (a) => {
+      try {
+        const r = webpush.generateRequestDetails({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, corpo, {
+          vapidDetails,
+          TTL: 86_400,
+          urgency: 'high',
+        })
+        const resposta = await fetch(r.endpoint, {
+          method: r.method,
+          headers: r.headers as Record<string, string>,
+          body: r.body as BodyInit,
+          signal: AbortSignal.timeout(10_000),
+        })
+        await resposta.body?.cancel()
+        return resposta.status
+      } catch (e) {
+        console.error('push', e)
+        return 0
+      }
+    }),
+  )
+
+  // 404/410: a pessoa desligou ou desinstalou
+  const sumiram = aparelhos.filter((_, i) => status[i] === 404 || status[i] === 410).map((a) => a.endpoint)
+  for (const endpoint of sumiram) await supabase.from('push_aparelhos').delete().eq('endpoint', endpoint)
+
+  // Só tenta de novo se ninguém recebeu: reenviar repetiria o aviso para quem já recebeu
+  const falhas = status.filter((s) => s !== 404 && s !== 410 && (s < 200 || s >= 300))
+  if (falhas.length && falhas.length === status.length - sumiram.length) throw new Error(`push falhou: ${falhas.join(', ')}`)
+}
+
+async function enviarEmail(n: Notificacao) {
+  const { to, subject, html } = await montar(n)
+  if (!to.length) throw new Error('sem destinatários')
+
+  // Vários destinatários (admins/Orgãs) vão em cópia oculta para não expor e-mails.
+  await smtp.sendMail({
+    from: { name: FROM_NAME, address: SMTP_USER },
+    ...(to.length === 1 ? { to } : { to: SMTP_USER, bcc: to }),
+    subject,
+    html,
+  })
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-webhook-secret') !== Deno.env.get('WEBHOOK_SECRET')) {
     return new Response('unauthorized', { status: 401 })
@@ -169,17 +233,7 @@ Deno.serve(async (req) => {
   if (!n?.id) return new Response('sem registro', { status: 400 })
 
   try {
-    const { to, subject, html } = await montar(n)
-    if (!to.length) throw new Error('sem destinatários')
-
-    // Vários destinatários (admins/Orgãs) vão em cópia oculta para não expor e-mails.
-    await smtp.sendMail({
-      from: { name: FROM_NAME, address: SMTP_USER },
-      ...(to.length === 1 ? { to } : { to: SMTP_USER, bcc: to }),
-      subject,
-      html,
-    })
-
+    await (n.tipo === 'push' ? enviarPush(n.payload) : enviarEmail(n))
     await supabase.from('notificacoes').update({ enviada_em: new Date().toISOString() }).eq('id', n.id)
     return new Response('ok')
   } catch (e) {

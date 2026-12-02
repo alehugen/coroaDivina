@@ -20,6 +20,13 @@ export function registrarPWA() {
   })
 }
 
+/** Toque numa notificação com o app aberto: o service worker (public/push-sw.js) pede a navegação. */
+export function abrirNotificacoes(router: Router) {
+  navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+    if (data?.tipo === 'abrir') router.push(data.url)
+  })
+}
+
 /**
  * Depois de um deploy, uma aba aberta pode pedir um pedaço (chunk) do código que não existe mais.
  * Em vez de a tela travar, recarrega uma vez direto na rota pedida.

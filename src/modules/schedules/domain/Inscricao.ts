@@ -1,4 +1,5 @@
-import type { DataISO } from '@/shared/lib/datas'
+import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { formatarData, type DataISO } from '@/shared/lib/datas'
 import { ocupacao, type FuncaoDoDia, type Inscricao, type Papel, type StatusEscala } from './Escala'
 
 /** Contexto de quem está vendo a grade. Gestor = admin ou Orgã vigente. */
@@ -78,20 +79,14 @@ export interface MinhaInscricao {
   escalaStatus: StatusEscala
 }
 
-const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
-
-/** Dias corridos entre duas datas ISO (b - a). */
-const diasEntre = (a: DataISO, b: DataISO) =>
-  Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 86_400_000)
-
 /** "Hoje, sexta-feira" · "Amanhã, sábado" · "Em 3 dias, segunda-feira" · "Quinta-feira, 03/12" */
 export function rotuloQuando(data: DataISO, hoje: DataISO): string {
-  const n = diasEntre(hoje, data)
-  const semana = DIAS_SEMANA[new Date(`${data}T12:00:00`).getDay()]!
+  const n = differenceInCalendarDays(parseISO(data), parseISO(hoje))
+  const semana = formatarData(data, 'EEEE')
   if (n === 0) return `Hoje, ${semana}`
   if (n === 1) return `Amanhã, ${semana}`
   if (n > 1 && n < 7) return `Em ${n} dias, ${semana}`
-  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${data.slice(8, 10)}/${data.slice(5, 7)}`
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${formatarData(data, 'dd/MM')}`
 }
 
 /** Agrupa por data (ordem crescente), separando próximas e anteriores. */

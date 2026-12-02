@@ -10,10 +10,12 @@ declare module 'vue-router' {
     publica?: boolean
     /** Exige admin ou Orgã vigente (CDC/QM). */
     gestor?: boolean
-    /** Exige quem gerencia escalas ou define grau (área de Administração). */
+    /** Exige acesso a alguma aba da Administração. */
     painel?: boolean
     /** Exige admin ou QM (definir grau dos sócios). */
     grau?: boolean
+    /** Exige admin ou cargo na diretoria (enviar avisos). */
+    avisa?: boolean
     /** Exige admin. */
     admin?: boolean
   }
@@ -83,6 +85,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/modules/agenda/presentation/views/AgendaView.vue'),
       },
       {
+        path: 'notificacoes',
+        component: () => import('@/modules/avisos/presentation/views/NotificacoesView.vue'),
+      },
+      {
         path: 'minhas-escalas',
         component: () => import('@/modules/schedules/presentation/views/MinhasEscalasView.vue'),
       },
@@ -91,7 +97,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/modules/members/presentation/views/AdminLayout.vue'),
         meta: { painel: true },
         children: [
-          { path: '', redirect: () => (useSessionStore().gestor ? '/admin/escalas' : '/admin/socios') },
+          {
+            path: '',
+            redirect: () => {
+              const s = useSessionStore()
+              return s.gestor ? '/admin/escalas' : s.defineGrau ? '/admin/socios' : '/admin/avisos'
+            },
+          },
           {
             path: 'escalas',
             component: () =>
@@ -126,6 +138,11 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/modules/members/presentation/views/OrgasView.vue'),
             meta: { admin: true },
           },
+          {
+            path: 'avisos',
+            component: () => import('@/modules/avisos/presentation/views/AvisosView.vue'),
+            meta: { avisa: true },
+          },
         ],
       },
     ],
@@ -157,7 +174,8 @@ router.beforeEach(async (to) => {
   if (to.meta.visitante || to.path === '/acesso-indisponivel') return '/escalas'
   if (to.meta.admin && !session.admin) return '/escalas'
   if (to.meta.painel && !session.painel) return '/escalas'
-  if (to.meta.gestor && !session.gestor) return session.painel ? '/admin/socios' : '/escalas'
+  if (to.meta.gestor && !session.gestor) return '/admin'
   if (to.meta.grau && !session.defineGrau) return '/escalas'
+  if (to.meta.avisa && !session.avisa) return '/escalas'
   return true
 })

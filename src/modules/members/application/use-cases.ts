@@ -1,3 +1,4 @@
+import type { Cargo } from '@/modules/identity/domain/Conta'
 import type { Grau } from '@/modules/identity/domain/Grau'
 import { tentar } from '@/shared/lib/errors'
 import { hojeISO } from '@/shared/lib/datas'
@@ -19,6 +20,7 @@ export function criarUseCasesMembros(repo: MembersRepository) {
     tornarAdmin: (id: string) => tentar(() => repo.alterarRole(id, 'admin')),
     removerAdmin: (id: string) => tentar(() => repo.alterarRole(id, 'socio')),
     definirGrau: (id: string, grau: Grau) => tentar(() => repo.definirGrau(id, grau)),
+    definirCargo: (id: string, cargo: Cargo | null) => tentar(() => repo.definirCargo(id, cargo)),
     excluir: (id: string) => tentar(() => repo.excluirConta(id)),
     recusarExclusao: (id: string) => tentar(() => repo.recusarExclusao(id)),
 

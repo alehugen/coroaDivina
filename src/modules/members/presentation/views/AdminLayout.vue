@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCalendarDots, PhCrown, PhListChecks, PhUsers } from '@phosphor-icons/vue'
+import { PhCalendarDots, PhCrown, PhListChecks, PhMegaphone, PhUsers } from '@phosphor-icons/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSessionStore } from '@/modules/identity'
@@ -21,6 +21,7 @@ const abas = computed(() =>
       visivel: session.defineGrau,
     },
     { to: '/admin/orgas', label: 'Orgãs', icone: PhCrown, visivel: session.admin },
+    { to: '/admin/avisos', label: 'Avisos', icone: PhMegaphone, visivel: session.avisa },
   ].filter((a) => a.visivel),
 )
 

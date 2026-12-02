@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { FaixaPush, Sininho } from '@/modules/avisos'
 import { GrauBadge, primeiroNome, useSessionStore } from '@/modules/identity'
 import { useInstalarApp } from '@/shared/composables/useInstalarApp'
 import { AppLogo, InstalarApp, ThemeToggle, UserAvatar } from '@/shared/ui'
@@ -64,6 +65,7 @@ const { modo: modoInstalacao } = useInstalarApp()
         </nav>
 
         <div class="ml-auto flex items-center gap-1">
+          <Sininho v-if="session.conta" :profile-id="session.conta.id" />
           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -76,8 +78,9 @@ const { modo: modoInstalacao } = useInstalarApp()
               <DropdownMenuLabel class="flex flex-col gap-1">
                 <span class="truncate text-foreground">{{ session.conta?.nome }}</span>
                 <span class="truncate text-xs font-normal text-muted-foreground">{{ session.conta?.email }}</span>
-                <span class="flex gap-1">
+                <span class="flex flex-wrap gap-1">
                   <GrauBadge v-if="session.conta" :grau="session.conta.grau" />
+                  <Badge v-if="session.conta?.cargo" variant="secondary">{{ session.conta.cargo }}</Badge>
                   <Badge v-if="session.admin">Admin</Badge>
                   <Badge v-if="session.conta?.isOrga" class="bg-highlight text-highlight-foreground">Orgã</Badge>
                 </span>
@@ -102,6 +105,7 @@ const { modo: modoInstalacao } = useInstalarApp()
     </header>
 
     <InstalarApp ref="instalarApp" />
+    <FaixaPush />
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-safe py-6 sm:px-6">
       <!-- Troca de tela: a antiga sai para a esquerda e a nova entra (0,2s); some com "reduzir movimento" -->

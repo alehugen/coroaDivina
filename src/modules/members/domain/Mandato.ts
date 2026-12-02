@@ -12,7 +12,7 @@ export interface Mandato {
 
 export type SituacaoMandato = 'vigente' | 'futuro' | 'encerrado'
 
-export const DURACAO_PADRAO_MESES = 2
+const DURACAO_PADRAO_MESES = 2
 
 // Datas ISO 'yyyy-MM-dd' são comparáveis como string.
 export function situacao(m: Pick<Mandato, 'inicio' | 'fim'>, hoje: DataISO): SituacaoMandato {

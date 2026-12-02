@@ -8,7 +8,9 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
+import { usePush } from '@/modules/avisos'
 import { confirmar } from '@/shared/composables/useConfirm'
+import { useInstalarApp } from '@/shared/composables/useInstalarApp'
 import { useTamanhoTexto } from '@/shared/composables/useTamanhoTexto'
 import { toast } from '@/shared/composables/useToast'
 import { formatarData } from '@/shared/lib/datas'
@@ -72,6 +74,19 @@ async function salvarSenha() {
   toast('Senha alterada.')
 }
 
+// --- push neste aparelho
+const push = usePush()
+const { modo: modoInstalacao } = useInstalarApp()
+const alternandoPush = ref(false)
+
+async function alternarPush(ligar: boolean) {
+  alternandoPush.value = true
+  const r = await (ligar ? push.ligar() : push.desligar())
+  alternandoPush.value = false
+  if (!r.ok) return toast(r.error, 'danger')
+  toast(ligar ? 'Você vai receber os avisos neste aparelho.' : 'Notificações desligadas neste aparelho.')
+}
+
 // --- lembretes
 async function alternarLembretes(receber: boolean) {
   if (!session.conta) return
@@ -117,6 +132,7 @@ async function desistirExclusao() {
       <h1 class="text-2xl font-bold">Meu perfil</h1>
       <p v-if="session.conta" class="flex items-center gap-2 text-sm text-muted-foreground">
         <GrauBadge :grau="session.conta.grau" /> {{ NOME_GRAU[session.conta.grau] }}
+        <template v-if="session.conta.cargo">· {{ session.conta.cargo }}</template>
       </p>
     </div>
 
@@ -206,13 +222,30 @@ async function desistirExclusao() {
         </Field>
         <Field orientation="horizontal">
           <Switch
+            id="perfil-push"
+            :model-value="push.status.value === 'ligado'"
+            :disabled="alternandoPush || push.status.value === 'indisponivel' || push.status.value === 'bloqueado'"
+            @update:model-value="alternarPush"
+          />
+          <FieldLabel for="perfil-push" class="flex-col items-start gap-0.5 font-normal">
+            <span class="font-medium">Notificações neste aparelho</span>
+            <span class="text-sm text-muted-foreground">
+              <template v-if="push.status.value === 'bloqueado'">Estão bloqueadas. Libere nos ajustes do celular ou do navegador.</template>
+              <template v-else-if="push.status.value === 'indisponivel' && modoInstalacao === 'ios'">No iPhone, primeiro instale o app na Tela de Início.</template>
+              <template v-else-if="push.status.value === 'indisponivel'">Este navegador não oferece notificações.</template>
+              <template v-else>Avisos do núcleo e lembretes das suas escalas.</template>
+            </span>
+          </FieldLabel>
+        </Field>
+        <Field orientation="horizontal">
+          <Switch
             id="perfil-lembretes"
             :model-value="session.conta?.receberLembretes ?? true"
             @update:model-value="alternarLembretes"
           />
           <FieldLabel for="perfil-lembretes" class="flex-col items-start gap-0.5 font-normal">
-            <span class="font-medium">Receber lembrete por e-mail na véspera</span>
-            <span class="text-sm text-muted-foreground">Às 18h do dia anterior, com as funções que você vai fazer.</span>
+            <span class="font-medium">Receber lembrete na véspera</span>
+            <span class="text-sm text-muted-foreground">Às 18h do dia anterior, por e-mail e nas notificações.</span>
           </FieldLabel>
         </Field>
       </CardContent>

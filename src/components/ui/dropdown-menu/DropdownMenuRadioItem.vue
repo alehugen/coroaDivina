@@ -21,8 +21,10 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
+  <!-- pointerup.prevent: o Reka simula um clique no pointerup além do real, e a ação rodava duas vezes -->
   <DropdownMenuRadioItem
     data-slot="dropdown-menu-radio-item"
+    @pointerup.prevent
     v-bind="forwarded"
     :class="cn(
       'focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground gap-1.5 rounded-md min-h-10 py-1.5 pr-8 pl-1.5 text-sm data-inset:pl-7 [&_svg:not([class*=size-])]:size-4 relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',

@@ -4,9 +4,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { NOME_GRAU, useSessionStore, type Grau } from '@/modules/identity'
+import { NOME_GRAU, useSessionStore, type Cargo, type Grau } from '@/modules/identity'
 import { confirmar, type ConfirmOpcoes } from '@/shared/composables/useConfirm'
 import { toast } from '@/shared/composables/useToast'
+import type { Result } from '@/shared/lib/result'
 import { CarregandoConteudo, EmptyState } from '@/shared/ui'
 import { membros } from '../..'
 import {
@@ -39,7 +40,6 @@ function escolherGrupo(g: GrupoStatus) {
 
 watch(grupo, () => (busca.value = ''))
 
-// Cadastro não exige mais aprovação: "Pendentes" só aparece se sobrou alguém de antes.
 const opcoes = computed(() => [
   ...(store.contagem.exclusao
     ? [{ value: 'exclusao' as const, label: 'Pedidos de exclusão', contador: store.contagem.exclusao }]
@@ -64,15 +64,19 @@ const acoesDe = (s: Socio) => (session.admin ? acoesPermitidas(s, meuId.value) :
 const podeAlterarGrauDe = (s: Socio) =>
   s.status === 'aprovado' && session.defineGrau && (session.admin || s.id !== meuId.value)
 
-async function alterarGrau(s: Socio, grau: Grau) {
+async function alterar(s: Socio, acao: Promise<Result<void>>, sucesso: string) {
   ocupado.value = s.id
-  const r = await membros.definirGrau(s.id, grau)
+  const r = await acao
   ocupado.value = null
   if (!r.ok) return toast(r.error, 'danger')
-  toast(`${s.nome} agora é ${grau} · ${NOME_GRAU[grau]}.`)
+  toast(sucesso)
   await store.carregarSocios()
   if (s.id === meuId.value) await session.recarregar()
 }
+const alterarGrau = (s: Socio, grau: Grau) =>
+  alterar(s, membros.definirGrau(s.id, grau), `${s.nome} agora é ${grau} · ${NOME_GRAU[grau]}.`)
+const alterarCargo = (s: Socio, cargo: Cargo | null) =>
+  alterar(s, membros.definirCargo(s.id, cargo), cargo ? `${s.nome} agora é ${cargo}.` : `${s.nome} não tem mais cargo.`)
 
 const ACOES: Record<keyof AcoesSocio, { confirmacao?: (s: Socio) => ConfirmOpcoes; sucesso: (s: Socio) => string }> = {
   reativar: { sucesso: (s) => `${s.nome} foi reativado(a).` },
@@ -182,11 +186,13 @@ const TITULOS_VAZIO: Record<GrupoStatus, string> = {
         :socio="s"
         :acoes="acoesDe(s)"
         :pode-alterar-grau="podeAlterarGrauDe(s)"
+        :pode-alterar-cargo="session.admin && s.status === 'aprovado'"
         :is-orga="store.orgasVigentes.has(s.id)"
         :eu-mesmo="s.id === meuId"
         :ocupado="ocupado === s.id"
         @acao="executar($event, s)"
         @grau="alterarGrau(s, $event)"
+        @cargo="alterarCargo(s, $event)"
       />
     </ul>
   </section>

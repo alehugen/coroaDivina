@@ -2,15 +2,9 @@
 import { PhArrowRight, PhCaretLeft, PhCaretRight, PhCheckCircle } from '@phosphor-icons/vue'
 import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
+import { DIAS_SEMANA, mesDe, rotuloMes, semanasDoMes, somarMes } from '@/shared/lib/calendario'
 import type { DataISO } from '@/shared/lib/datas'
-import {
-  DIAS_SEMANA,
-  mesDe,
-  rotuloMes,
-  semanasDoMes,
-  somarMes,
-  type EventoDia,
-} from '../../domain/Calendario'
+import type { EventoDia } from '../../domain/Calendario'
 import { rotuloDia, STATUS_INFO, type StatusEscala } from '../../domain/Escala'
 
 const props = defineProps<{ eventos: Map<DataISO, EventoDia[]>; hoje: DataISO }>()

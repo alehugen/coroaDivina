@@ -1,6 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { isAdmin, isAprovado, isGestor, podeDefinirGrau, podeEditarAgenda, type Conta } from '../../domain/Conta'
+import { usePush } from '@/modules/avisos'
+import {
+  isAdmin,
+  isAprovado,
+  isGestor,
+  podeAvisar,
+  podeDefinirGrau,
+  podeEditarAgenda,
+  type Conta,
+} from '../../domain/Conta'
 import { authRepository as repo } from '../..'
 
 export const useSessionStore = defineStore('session', () => {
@@ -14,8 +23,9 @@ export const useSessionStore = defineStore('session', () => {
   const gestor = computed(() => isGestor(conta.value))
   const editaAgenda = computed(() => podeEditarAgenda(conta.value))
   const defineGrau = computed(() => podeDefinirGrau(conta.value))
-  /** Vê a área de Administração (escalas, ou ao menos os sócios para definir grau) */
-  const painel = computed(() => gestor.value || defineGrau.value)
+  const avisa = computed(() => podeAvisar(conta.value))
+  /** Vê a área de Administração (cada aba tem a própria permissão) */
+  const painel = computed(() => gestor.value || defineGrau.value || avisa.value)
 
   /**
    * Recarrega a conta. `null` = sem sessão ou conta inexistente (ex.: excluída).
@@ -47,10 +57,11 @@ export const useSessionStore = defineStore('session', () => {
    * para que outra pessoa entrando no mesmo aparelho não veja dados da anterior.
    */
   async function sair({ recarregar = true } = {}) {
+    await usePush().desligar() // antes de sair: depois, o banco não sabe mais de quem é o aparelho
     await repo.sair()
     conta.value = null
     if (recarregar) window.location.replace('/entrar')
   }
 
-  return { conta, carregado, logado, aprovado, admin, gestor, editaAgenda, defineGrau, painel, init, recarregar, sair }
+  return { conta, carregado, logado, aprovado, admin, gestor, editaAgenda, defineGrau, avisa, painel, init, recarregar, sair }
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { eventosPorData, rotuloMes, semanasDoMes, somarMes } from './Calendario'
+import { rotuloMes, semanasDoMes, somarMes } from '@/shared/lib/calendario'
+import { eventosPorData } from './Calendario'
 
 describe('calendário', () => {
   it('monta novembro/2026 começando no domingo', () => {

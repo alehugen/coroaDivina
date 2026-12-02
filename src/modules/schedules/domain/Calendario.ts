@@ -1,15 +1,6 @@
 import type { DataISO } from '@/shared/lib/datas'
 import type { Escala, StatusEscala } from './Escala'
 
-export {
-  DIAS_SEMANA,
-  mesDe,
-  rotuloMes,
-  semanasDoMes,
-  somarMes,
-  type DiaCalendario,
-} from '@/shared/lib/calendario'
-
 export interface EventoDia {
   escalaId: string
   titulo: string

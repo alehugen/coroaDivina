@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { validarCadastro, validarPerfil } from './Cadastro'
-import { isAdmin, isGestor, podeEditarAgenda, type Conta } from './Conta'
+import { isAdmin, isGestor, podeAvisar, podeEditarAgenda, type Conta } from './Conta'
 import { criarEmail } from './Email'
 import { criarTelefone, formatarTelefone, mascararTelefone } from './Telefone'
 
@@ -88,6 +88,7 @@ describe('permissões', () => {
     receberLembretes: true,
     exclusaoSolicitadaEm: null,
     grau: 'QS',
+    cargo: null,
   }
   it('sócio comum não é gestor', () => expect(isGestor(conta)).toBe(false))
   it('Orgã vigente CDC/QM é gestor, mas não admin', () => {
@@ -105,6 +106,12 @@ describe('permissões', () => {
     expect(podeEditarAgenda({ ...conta, grau: 'QM' })).toBe(true)
     expect(podeEditarAgenda({ ...conta, role: 'admin' })).toBe(true)
     expect(podeEditarAgenda({ ...conta, grau: 'QM', status: 'inativo' })).toBe(false)
+  })
+  it('avisos: admin ou quem tem cargo, enquanto ativo', () => {
+    expect(podeAvisar(conta)).toBe(false)
+    expect(podeAvisar({ ...conta, cargo: 'Tesoureiro' })).toBe(true)
+    expect(podeAvisar({ ...conta, role: 'admin' })).toBe(true)
+    expect(podeAvisar({ ...conta, cargo: 'Tesoureiro', status: 'inativo' })).toBe(false)
   })
   it('admin inativo não tem poderes', () => {
     expect(isAdmin({ ...conta, role: 'admin', status: 'inativo' })).toBe(false)

@@ -16,7 +16,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useSessionStore } from '@/modules/identity'
 import { confirmar } from '@/shared/composables/useConfirm'
-import { toast } from '@/shared/composables/useToast'
 import { hojeISO } from '@/shared/lib/datas'
 import { CarregandoConteudo, EmptyState } from '@/shared/ui'
 import { escalas } from '../..'
@@ -78,11 +77,8 @@ const ocupado = ref<{ funcaoId: string; acao: Papel | 'cancelando' } | null>(nul
 
 async function inscrever(f: FuncaoDoDia, papel: Papel) {
   ocupado.value = { funcaoId: f.id, acao: papel }
-  const r = await escalas.inscrever(f.id, papel)
+  await store.executar(() => escalas.inscrever(f.id, papel), `Você entrou em ${f.nome} como ${ROTULO_PAPEL[papel]}.`)
   ocupado.value = null
-  if (!r.ok) toast(r.error, 'danger')
-  else toast(`Você entrou em ${f.nome} como ${ROTULO_PAPEL[papel]}.`)
-  await store.recarregar()
 }
 
 async function cancelar(f: FuncaoDoDia, i: Inscricao) {
@@ -95,11 +91,8 @@ async function cancelar(f: FuncaoDoDia, i: Inscricao) {
   })
   if (!ok) return
   ocupado.value = { funcaoId: f.id, acao: 'cancelando' }
-  const r = await escalas.cancelarInscricao(i.id)
+  await store.executar(() => escalas.cancelarInscricao(i.id), `Você saiu de ${f.nome}.`)
   ocupado.value = null
-  if (!r.ok) toast(r.error, 'danger')
-  else toast(`Você saiu de ${f.nome}.`)
-  await store.recarregar()
 }
 </script>
 

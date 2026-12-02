@@ -1,7 +1,7 @@
 import { useColorMode } from '@vueuse/core'
 import { computed } from 'vue'
 
-export type ThemeMode = 'light' | 'dark' | 'auto'
+type ThemeMode = 'light' | 'dark' | 'auto'
 
 /** Tema claro/escuro/sistema. A chave do storage é lida também no index.html. */
 export function useTheme() {

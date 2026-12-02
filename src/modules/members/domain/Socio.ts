@@ -1,4 +1,4 @@
-import type { Role, StatusCadastro } from '@/modules/identity/domain/Conta'
+import type { Cargo, Role, StatusCadastro } from '@/modules/identity/domain/Conta'
 import type { Grau } from '@/modules/identity/domain/Grau'
 import { normalizar } from '@/shared/lib/texto'
 
@@ -10,10 +10,10 @@ export interface Socio {
   role: Role
   status: StatusCadastro
   criadoEm: string
-  aprovadoEm: string | null
   /** Pediu exclusão permanente (aguardando decisão do admin). */
   exclusaoSolicitadaEm: string | null
   grau: Grau
+  cargo: Cargo | null
 }
 
 /**

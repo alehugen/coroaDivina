@@ -19,8 +19,10 @@ const forwardedProps = useForwardProps(delegatedProps)
 </script>
 
 <template>
+  <!-- pointerup.prevent: o Reka simula um clique no pointerup além do real, e a ação rodava duas vezes -->
   <DropdownMenuItem
     data-slot="dropdown-menu-item"
+    @pointerup.prevent
     :data-inset="inset ? '' : undefined"
     :data-variant="variant"
     v-bind="forwardedProps"

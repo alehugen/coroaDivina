@@ -18,7 +18,7 @@ export interface Escala {
   status: StatusEscala
 }
 
-export interface ResumoEscala {
+interface ResumoEscala {
   dias: number
   vagas: number
   ocupadas: number
